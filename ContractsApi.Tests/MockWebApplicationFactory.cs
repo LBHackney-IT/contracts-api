@@ -17,16 +17,19 @@ namespace ContractsApi.Tests
     public class MockWebApplicationFactory<TStartup>
         : WebApplicationFactory<TStartup> where TStartup : class
     {
+        // Hackney.Core.Testing.DynamoDb v2: GlobalSecondaryIndexes is get-only; add into the existing list
+        // (collection initializer), do not assign a new List<>. See the package MIGRATION.md.
         private readonly List<TableDef> _tables = new List<TableDef>
         {
             new TableDef
             {
                 Name = "Contracts", KeyName = "id", KeyType = ScalarAttributeType.S,
-                GlobalSecondaryIndexes = new List<GlobalSecondaryIndex>
+                GlobalSecondaryIndexes =
                 {
                     new GlobalSecondaryIndex
                     {
                         IndexName = "ContractsByTargetId",
+                        // AWS SDK v4: request collections default to null (AWSSDK2000). Initialise before adding.
                         KeySchema = new List<KeySchemaElement>
                         {
                             new KeySchemaElement("targetId", KeyType.HASH),
@@ -35,7 +38,6 @@ namespace ContractsApi.Tests
                         ProvisionedThroughput = new ProvisionedThroughput(3, 3)
                     }
                 }
-
             }
         };
 
