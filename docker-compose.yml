@@ -49,7 +49,19 @@ services:
     command: -jar DynamoDBLocal.jar -sharedDb
 
   localstack-contracts-api:
-      image: localstack/localstack:0.14.1
+      # Image bump 0.14.1 -> 3.8:
+      # After moving to AWS SDK for .NET v4, Hackney.Core.Testing.Sns creates a temp SQS queue during
+      # MockWebApplicationFactory setup. AWSSDK.SQS v4 speaks the JSON wire protocol; LocalStack 0.14.x
+      # only spoke Query/XML, so CreateQueue returned HTML/XML, JsonReaderException ("'<' is an invalid
+      # start of a value"), and all DynamoDbGatewayTests failed before any test body ran (factory fixture
+      # could not be constructed). LocalStack 3.x supports both protocols.
+      #
+      # Persistence: do not bind-mount the host. LocalStack 3 stores state under /var/lib/localstack and
+      # clears its tmp dir on start; mounting ./.localstack onto /tmp/localstack (old 0.14 layout) made
+      # startup crash with "Device or resource busy". tmpfs keeps SNS/SQS state in RAM and discards it
+      # when the container stops (no .localstack/ junk in the repo). Stop/recreate the service for a
+      # clean slate between docker-compose runs that leave the container up.
+      image: localstack/localstack:3.8
       hostname: awslocal
       ports:
         - "4566:4566"
@@ -57,7 +69,7 @@ services:
         - SERVICES=sns,sqs
         - DEBUG=1
         - DOCKER_HOST=unix:///var/run/docker.sock
-        - HOST_TMP_FOLDER=/tmp/localstack
+      tmpfs:
+        - /var/lib/localstack
       volumes:
-        - "./.localstack:/tmp/localstack"
         - "/var/run/docker.sock:/var/run/docker.sock"

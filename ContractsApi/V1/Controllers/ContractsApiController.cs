@@ -139,8 +139,9 @@ namespace ContractsApi.V1.Controllers
             }
         }
 
-        // Hackney.Core.JWT 3.x replaced ITokenFactory.Create(headers) with DecodeStandardToken(jwt).
-        // It returns null (and logs) when the token is missing or cannot be decoded.
+        // Hackney.Core.JWT 3.x dropped ITokenFactory.Create(IHeaderDictionary). Callers must pass the
+        // JWT string into DecodeStandardToken. Authorization header StringValues concatenates via ToString().
+        // DecodeStandardToken returns null (and logs) for missing/malformed tokens instead of throwing.
         private Token DecodeToken()
         {
             var headers = _contextWrapper.GetContextRequestHeaders(HttpContext);

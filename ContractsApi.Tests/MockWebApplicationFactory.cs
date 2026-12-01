@@ -17,8 +17,9 @@ namespace ContractsApi.Tests
     public class MockWebApplicationFactory<TStartup>
         : WebApplicationFactory<TStartup> where TStartup : class
     {
-        // Hackney.Core.Testing.DynamoDb v2: GlobalSecondaryIndexes is get-only; add into the existing list
-        // (collection initializer), do not assign a new List<>. See the package MIGRATION.md.
+        // Hackney.Core.Testing.DynamoDb v2 (see package MIGRATION.md):
+        // GlobalSecondaryIndexes is get-only and starts empty. `= new List<...> { ... }` no longer compiles;
+        // use a collection initializer / .Add so items go into the existing list.
         private readonly List<TableDef> _tables = new List<TableDef>
         {
             new TableDef
@@ -29,7 +30,8 @@ namespace ContractsApi.Tests
                     new GlobalSecondaryIndex
                     {
                         IndexName = "ContractsByTargetId",
-                        // AWS SDK v4: request collections default to null (AWSSDK2000). Initialise before adding.
+                        // AWS SDK v4 (analyzer AWSSDK2000): request/response collections default to null.
+                        // `KeySchema = { item }` would NRE / fail the analyzer; assign a new list first.
                         KeySchema = new List<KeySchemaElement>
                         {
                             new KeySchemaElement("targetId", KeyType.HASH),
@@ -96,6 +98,7 @@ namespace ContractsApi.Tests
                 services.ConfigureDynamoDB();
                 services.ConfigureDynamoDbFixture();
 
+                // Same Sns 2.x registration change as Startup: ConfigureSns() is gone.
                 services.AddSnsGatewayAndClient();
                 services.ConfigureSnsFixture();
 

@@ -159,7 +159,9 @@ namespace ContractsApi
 
         private static void ConfigureHackneyCoreDI(IServiceCollection services)
         {
-            // Hackney.Core.Sns 2.x: AddSnsGatewayAndClient replaces ConfigureSns + AddSnsGateway.
+            // Hackney.Core.Sns 2.x removed ConfigureSns() and AddSnsGateway(); both are now
+            // AddSnsGatewayAndClient() (registers IAmazonSimpleNotificationService + ISnsGateway).
+            // Keeping the old calls fails to compile against Sns 2.0.0.
             services.AddSnsGatewayAndClient()
                 .AddTokenFactory()
                 .AddHttpContextWrapper();

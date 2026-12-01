@@ -36,6 +36,8 @@ namespace ContractsApi.Tests.V1.UseCase
         public async Task UseCaseShouldReturnContractIfSuccessfullyCreated()
         {
             var contract = _fixture.Create<Contract>();
+            // Hackney.Core.JWT 3.x: Token has required members (Email, Groups, Name, Sub).
+            // `new Token()` no longer compiles (CS9035); AutoFixture supplies them.
             var token = _fixture.Create<Token>();
             var request = BoundaryHelper.ConstructPostRequest();
             _mockGateway.Setup(x => x.PostNewContractAsync(It.IsAny<ContractDb>())).ReturnsAsync(contract);
