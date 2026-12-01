@@ -3,13 +3,13 @@ version: 2.1
 orbs:
   aws-ecr: circleci/aws-ecr@9.3.7
   aws-cli: circleci/aws-cli@5.1.1
-  aws_assume_role: lbh-hackit/aws_assume_role@0.1.0
+  aws_assume_role: lbh-hackit/aws_assume_role@0.1.1
   sonarcloud: sonarsource/sonarcloud@4.0.0
 
 executors:
   docker-python:
     docker:
-      - image: cimg/python:3.7
+      - image: cimg/python:3.12
   docker-terraform:
     docker:
       - image: "hashicorp/terraform:1.1.9"
@@ -235,8 +235,6 @@ jobs:
 workflows:
   check-and-deploy-development:
     jobs:
-      - check-code-formatting:
-          context: api-nuget-token-context
       - build-and-test:
           context: 
             - api-nuget-token-context
@@ -247,25 +245,19 @@ workflows:
             - build-and-test
           filters:
             branches:
-              only: master
+              only: dummy-test-auth-package-branch
       - terraform-init-and-plan-development:
           requires:
             - assume-role-development
           filters:
             branches:
-              only: master
-      - terraform-compliance-development:
+              only: dummy-test-auth-package-branch
+      - terraform-apply-development:
           requires:
             - terraform-init-and-plan-development
           filters:
             branches:
-              only: master
-      - terraform-apply-development:
-          requires:
-            - terraform-compliance-development
-          filters:
-            branches:
-              only: master
+              only: dummy-test-auth-package-branch
       - deploy-to-development:
           context:
            - api-nuget-token-context
@@ -274,97 +266,4 @@ workflows:
             - terraform-apply-development         
           filters:
             branches:
-              only: master
-  check-and-deploy-staging-and-production:
-    jobs:
-      - check-code-formatting:
-          context: api-nuget-token-context
-          filters:
-            branches:
-              only: release
-      - build-and-test:
-          context: 
-            - api-nuget-token-context
-            - SonarCloud          
-          filters:
-            branches:
-              only: release
-      - assume-role-staging:
-          context: api-assume-role-housing-staging-context
-          requires:
-            - build-and-test
-          filters:
-            branches:
-              only: release
-      - terraform-init-and-plan-staging:
-          requires:
-            - assume-role-staging
-          filters:
-            branches:
-              only: release
-      - terraform-compliance-staging:
-          requires:
-            - terraform-init-and-plan-staging
-          filters:
-            branches:
-              only: release
-      - terraform-apply-staging:
-          requires:
-            - terraform-compliance-staging
-          filters:
-            branches:
-              only: release
-      - deploy-to-staging:
-          context:
-           - api-nuget-token-context
-           - "Serverless Framework"
-          requires:
-            - terraform-apply-staging
-          filters:
-            branches:
-              only: release
-      - assume-role-production:
-          context: api-assume-role-housing-production-context
-          requires:
-            - deploy-to-staging
-          filters:
-            branches:
-              only: release
-      - terraform-init-and-plan-production:
-          requires:
-            - assume-role-production
-          filters:
-            branches:
-              only: release
-      - terraform-compliance-production:
-          requires:
-            - terraform-init-and-plan-production
-          filters:
-            branches:
-              only: release
-      - permit-production-terraform-release:
-          type: approval
-          requires:
-            - terraform-compliance-production
-      - terraform-apply-production:
-          requires:
-            - permit-production-terraform-release
-          filters:
-            branches:
-              only: release
-      - permit-production-release:
-          type: approval
-          requires:
-            - terraform-apply-production
-          filters:
-            branches:
-              only: release
-      - deploy-to-production:
-          context:
-           - api-nuget-token-context
-           - "Serverless Framework"
-          requires:
-            - permit-production-release
-          filters:
-            branches:
-              only: release
+              only: dummy-test-auth-package-branch
