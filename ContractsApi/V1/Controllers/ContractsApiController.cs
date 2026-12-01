@@ -94,7 +94,7 @@ namespace ContractsApi.V1.Controllers
         [LogCall(LogLevel.Information)]
         public async Task<IActionResult> PostNewContract([FromBody] CreateContractRequestObject createContractRequestObject)
         {
-            var token = _tokenFactory.Create(_contextWrapper.GetContextRequestHeaders(HttpContext));
+            var token = DecodeToken();
 
             var contract = await _postNewContractUseCase.ExecuteAsync(createContractRequestObject, token).ConfigureAwait(false);
             return Created(new Uri($"api/v1/contracts/{contract.Id}", UriKind.Relative), contract);
@@ -111,7 +111,7 @@ namespace ContractsApi.V1.Controllers
         {
             var bodyText = await HttpContext.Request.GetRawBodyStringAsync().ConfigureAwait(false);
             var ifMatch = GetIfMatchFromHeader();
-            var token = _tokenFactory.Create(_contextWrapper.GetContextRequestHeaders(HttpContext));
+            var token = DecodeToken();
             var validator = new CustomEditContractValidation();
             var validationResults = validator.Validate(contract);
 
@@ -137,6 +137,14 @@ namespace ContractsApi.V1.Controllers
             {
                 return BadRequest(e.Message);
             }
+        }
+
+        // Hackney.Core.JWT 3.x replaced ITokenFactory.Create(headers) with DecodeStandardToken(jwt).
+        // It returns null (and logs) when the token is missing or cannot be decoded.
+        private Token DecodeToken()
+        {
+            var headers = _contextWrapper.GetContextRequestHeaders(HttpContext);
+            return _tokenFactory.DecodeStandardToken(headers["Authorization"]);
         }
 
         private int? GetIfMatchFromHeader()

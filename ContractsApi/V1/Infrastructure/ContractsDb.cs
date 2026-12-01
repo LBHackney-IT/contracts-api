@@ -6,7 +6,11 @@ using ContractsApi.V1.Domain;
 
 namespace ContractsApi.V1.Infrastructure
 {
-    [DynamoDBTable("Contracts", LowerCamelCaseProperties = true)]
+    // AWS SDK v4 obsoleted LowerCamelCaseProperties = true. Its replacement CamelCase differs from the legacy behaviour
+    // (CaseMode.LegacyCamelCase, itself obsolete) only for nested objects mapped natively by the SDK. This model has none:
+    // nested objects use the Hackney JSON converters, and Frequency is an enum, so stored attribute names are unchanged.
+    // If a natively mapped nested type is ever added, existing items would need checking before relying on this.
+    [DynamoDBTable("Contracts", AttributeCasing = CaseMode.CamelCase)]
     public class ContractDb
     {
         [DynamoDBHashKey]

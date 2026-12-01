@@ -145,7 +145,6 @@ namespace ContractsApi
             AWSXRayRecorder.RegisterLogger(LoggingOptions.SystemDiagnostics);
 
             services.ConfigureDynamoDB();
-            services.ConfigureSns();
             services.AddLogCallAspect();
             RegisterGateways(services);
             RegisterUseCases(services);
@@ -160,7 +159,8 @@ namespace ContractsApi
 
         private static void ConfigureHackneyCoreDI(IServiceCollection services)
         {
-            services.AddSnsGateway()
+            // Hackney.Core.Sns 2.x: AddSnsGatewayAndClient replaces ConfigureSns + AddSnsGateway.
+            services.AddSnsGatewayAndClient()
                 .AddTokenFactory()
                 .AddHttpContextWrapper();
         }

@@ -94,7 +94,7 @@ namespace ContractsApi.Tests
                 services.ConfigureDynamoDB();
                 services.ConfigureDynamoDbFixture();
 
-                services.ConfigureSns();
+                services.AddSnsGatewayAndClient();
                 services.ConfigureSnsFixture();
 
                 var serviceProvider = services.BuildServiceProvider();

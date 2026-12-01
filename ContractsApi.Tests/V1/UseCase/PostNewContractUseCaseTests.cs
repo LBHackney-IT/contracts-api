@@ -36,7 +36,7 @@ namespace ContractsApi.Tests.V1.UseCase
         public async Task UseCaseShouldReturnContractIfSuccessfullyCreated()
         {
             var contract = _fixture.Create<Contract>();
-            var token = new Token();
+            var token = _fixture.Create<Token>();
             var request = BoundaryHelper.ConstructPostRequest();
             _mockGateway.Setup(x => x.PostNewContractAsync(It.IsAny<ContractDb>())).ReturnsAsync(contract);
 

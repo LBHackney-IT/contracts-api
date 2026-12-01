@@ -28,11 +28,15 @@
     <PackageReference Include="DeepCloner" Version="0.10.4" />
     <PackageReference Include="FluentAssertions" Version="6.7.0" />
     <PackageReference Include="Hackney.Core.Http" Version="1.73.0-feat-patch-api-g0004" />
-    <PackageReference Include="Hackney.Core.JWT" Version="1.87.0" />
-    <PackageReference Include="Hackney.Core.Sns" Version="1.74.0-feat-generic-sns0002" />
-    <PackageReference Include="Hackney.Core.Testing.DynamoDb" Version="1.57.0" />
+    <PackageReference Include="Hackney.Core.JWT" Version="3.0.0" />
+    <PackageReference Include="Hackney.Core.Sns" Version="2.0.0" />
+    <!-- AWS SDK v3 and v4 cannot be mixed. The latest Hackney.Core.Testing.Sns (1.84.0) and Hackney.Core.Testing.DynamoDb (1.86.0)
+         still depend on AWS SDK v3, so SQS is pinned to v4 here to keep a single AWSSDK.Core major in the graph.
+         Remove once Hackney.Core.Testing.Sns ships a build on AWS SDK v4. -->
+    <PackageReference Include="AWSSDK.SQS" Version="4.1.0.2" />
+    <PackageReference Include="Hackney.Core.Testing.DynamoDb" Version="2.0.0-03c288b-p20" />
     <PackageReference Include="Hackney.Core.Testing.Shared" Version="1.54.0" />
-    <PackageReference Include="Hackney.Core.Testing.Sns" Version="1.71.0" />
+    <PackageReference Include="Hackney.Core.Testing.Sns" Version="2.0.0-24a12e5-p25" />
     <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="6.0.0">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
