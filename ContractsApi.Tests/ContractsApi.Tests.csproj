@@ -33,9 +33,9 @@
     <PackageReference Include="Hackney.Core.Sns" Version="2.0.0" />
     <!-- Testing.* 2.x targets net10 + AWS SDK v4. 1.x still called ProvisionedThroughput(long, long) /
          Query/XML SQS APIs and failed at fixture setup once the app moved to AWSSDK v4. -->
-    <PackageReference Include="Hackney.Core.Testing.DynamoDb" Version="2.0.0-03c288b-p20" />
+    <PackageReference Include="Hackney.Core.Testing.DynamoDb" Version="2.0.0" />
     <PackageReference Include="Hackney.Core.Testing.Shared" Version="1.54.0" />
-    <PackageReference Include="Hackney.Core.Testing.Sns" Version="2.0.0-24a12e5-p25" />
+    <PackageReference Include="Hackney.Core.Testing.Sns" Version="2.0.0" />
     <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="6.0.0">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
