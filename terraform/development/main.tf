@@ -54,10 +54,10 @@ resource "aws_ssm_parameter" "contracts_sns_arn" {
     value = aws_sns_topic.contracts.arn
 }
 
-# Group document read by AddHackneyAuthorization("/auth/groups").
+# Group document read by AddHackneyAuthorization("/api-access/contracts-api").
 # The PATCH contract endpoint allows user tokens whose groups are listed under "bta-all-users".
 resource "aws_ssm_parameter" "authorization_groups" {
-    name  = "/auth/groups"
+    name  = "/api-access/contracts-api"
     type  = "String"
     value = jsonencode({
         "bta-all-users" = ["bta-all-users", "bta-contract-approvers"]
