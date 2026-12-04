@@ -107,17 +107,12 @@ module "contracts_api_resource_server" {
   api_name         = "Contracts API"
   logical_api_name = "contracts-api"
 
-  scopes = [
+scopes = [
     {
-      name        = "create-contract.write"
-      description = "Create a new contract"
+        name        = "create-contract.write"
+        description = "Create a new contract"
     }
-  ]
-}
-
-output "contracts_api_scopes" {
-    description = "Fully qualified Cognito M2M scopes for Contracts API."
-    value       = module.contracts_api_resource_server.fully_qualified_scopes
+]
 }
 
 # Smoke-test M2M client for calling Contracts API from a laptop.
@@ -162,12 +157,10 @@ module "caller_app_m2m_client" {
     }
 }
 
-output "caller_app_m2m_secret_arn" {
-    description = "Secrets Manager ARN for the local M2M client credentials."
-    value       = module.caller_app_m2m_client.secret_arn
-}
-
-output "caller_app_m2m_token_endpoint_url" {
-    description = "Cognito M2M OAuth token endpoint URL."
-    value       = module.caller_app_m2m_client.token_endpoint_url
+# TODO: check whether it's already exported or otherwise available
+# to be constructed from what is exported like pool url.
+resource "aws_ssm_parameter" "m2m_token_endpoint_url" {
+    name  = "/contracts-api/${var.environment_name}/m2m-token-endpoint-url"
+    type  = "String"
+    value = module.caller_app_m2m_client.token_endpoint_url
 }
