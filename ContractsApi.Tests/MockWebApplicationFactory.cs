@@ -59,6 +59,7 @@ namespace ContractsApi.Tests
             // host build, where there is no active segment. appsettings sets UseRuntimeErrors, so
             // without this the instrumented DynamoDb client throws instead of logging.
             EnsureEnvVarConfigured("AWS_XRAY_CONTEXT_MISSING", "LOG_ERROR");
+            EnsureEnvVarConfigured("AWS_REGION", "eu-west-2");
 
             Client = CreateClient();
         }
@@ -95,6 +96,7 @@ namespace ContractsApi.Tests
             builder.UseDefaultServiceProvider(options => options.ValidateOnBuild = false);
             builder.ConfigureServices(services =>
             {
+                AuthorizationTestStartup.SkipGroupDocumentLoad(services);
                 services.ConfigureDynamoDB();
                 services.ConfigureDynamoDbFixture();
 

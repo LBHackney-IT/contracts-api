@@ -2,6 +2,7 @@ using ContractsApi.V1.Boundary.Requests;
 using ContractsApi.V1.Boundary.Response;
 using ContractsApi.V1.Infrastructure;
 using ContractsApi.V1.UseCase.Interfaces;
+using Hackney.Core.Authorization;
 using Hackney.Core.Http;
 using Hackney.Core.JWT;
 using Hackney.Core.Logging;
@@ -56,6 +57,7 @@ namespace ContractsApi.V1.Controllers
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         [HttpGet]
         [Route("{id}")]
+        [AllowAccessTo(LegacyMachine = true)]
         [LogCall(LogLevel.Information)]
         public async Task<IActionResult> GetContractById([FromRoute] ContractQueryRequest query)
         {
@@ -91,6 +93,7 @@ namespace ContractsApi.V1.Controllers
         [ProducesResponseType(typeof(ContractResponseObject), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         [HttpPost]
+        [AllowAccessTo(Machine = "create-contract")]
         [LogCall(LogLevel.Information)]
         public async Task<IActionResult> PostNewContract([FromBody] CreateContractRequestObject createContractRequestObject)
         {
@@ -106,6 +109,7 @@ namespace ContractsApi.V1.Controllers
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         [HttpPatch]
         [Route("{id}")]
+        [AllowAccessTo(User = "bta-all-users")]
         [LogCall(LogLevel.Information)]
         public async Task<IActionResult> PatchContract([FromRoute] Guid id, [FromBody] EditContractRequest contract)
         {
