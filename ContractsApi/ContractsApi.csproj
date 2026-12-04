@@ -35,7 +35,8 @@
          with TreatWarningsAsErrors. API change: ITokenFactory.Create(headers) -> DecodeStandardToken(jwt). -->
     <PackageReference Include="Hackney.Core.JWT" Version="3.0.0" />
     <PackageReference Include="Hackney.Core.Logging" Version="1.49.0" />
-    <PackageReference Include="Hackney.Core.Middleware" Version="2.0.0-86f044f-p31" />
+    <!-- Bump middleware to v2 to avoid JWT package conflict -->
+    <PackageReference Include="Hackney.Core.Middleware" Version="2.0.0" />
     <PackageReference Include="Hackney.Core.Sns" Version="2.0.0" />
     <PackageReference Include="Hackney.Core.Validation" Version="1.56.0" />
     <PackageReference Include="Hackney.Core.Authorization" Version="2.0.0-9716176-p1" />
