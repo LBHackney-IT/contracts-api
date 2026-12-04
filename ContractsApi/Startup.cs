@@ -37,6 +37,7 @@ using Hackney.Core.Sns;
 using Hackney.Core.Http;
 using Amazon.XRay.Recorder.Core;
 using Amazon;
+using Hackney.Core.Authorization;
 using Hackney.Core.Middleware;
 using ContractsApi.V1.Factories;
 using ContractsApi.V1.Domain;
@@ -155,6 +156,7 @@ namespace ContractsApi
             services.AddScoped<IEntityUpdater, EntityUpdater>();
 
             ConfigureHackneyCoreDI(services);
+            services.AddHackneyAuthorization("/api-access/contracts-api");
         }
 
         private static void ConfigureHackneyCoreDI(IServiceCollection services)
@@ -221,6 +223,7 @@ namespace ContractsApi
             });
             app.UseSwagger();
             app.UseRouting();
+            app.UseAuthorization();
             app.UseEndpoints(endpoints =>
             {
                 // SwaggerGen won't find controllers that are routed via this technique.
@@ -229,7 +232,7 @@ namespace ContractsApi
                 endpoints.MapHealthChecks("/api/v1/healthcheck/ping", new HealthCheckOptions()
                 {
                     ResponseWriter = HealthCheckResponseWriter.WriteResponse
-                });
+                }).AllowAnonymous();
             });
 
             app.UseLogCall();
