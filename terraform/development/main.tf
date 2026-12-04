@@ -116,6 +116,58 @@ module "contracts_api_resource_server" {
 }
 
 output "contracts_api_scopes" {
-  description = "Fully qualified Cognito M2M scopes for Contracts API."
-  value       = module.contracts_api_resource_server.fully_qualified_scopes
+    description = "Fully qualified Cognito M2M scopes for Contracts API."
+    value       = module.contracts_api_resource_server.fully_qualified_scopes
+}
+
+# Smoke-test M2M client for calling Contracts API from a laptop.
+# The module requires an existing IAM role in the application account, so we reuse this API's Lambda role.
+data "aws_lambda_function" "contracts_api_lambda" {
+    function_name = "contracts-api-development"
+}
+
+locals {
+    role_arn_parts   = split("/", data.aws_lambda_function.contracts_api_lambda.role)
+    lambda_role_name = element(local.role_arn_parts, length(local.role_arn_parts) - 1)
+}
+
+module "caller_app_m2m_client" {
+    source = "github.com/LBHackney-IT/api-gateway-lambda-authorizer.git//terraform/modules/cognito-m2m-app-client?ref=main"
+
+    providers = {
+        aws.application_account = aws
+        aws.authorizer_account  = aws.auth_account
+    }
+
+    application_name          = "app-running-locally-on-laptop"
+    application_iam_role_name = local.lambda_role_name
+    defer_app_client_creation = false
+
+    requested_scopes = [
+        {
+            logical_api_name = "contracts-api"
+            endpoint_name    = "create-contract"
+            access_types     = ["write"]
+        }
+    ]
+
+    depends_on = [
+        module.contracts_api_resource_server
+    ]
+
+    tags = {
+        Application = "Caller of Contracts API"
+        TeamEmail   = "test@hackney.gov.uk"
+        Environment = "development"
+    }
+}
+
+output "caller_app_m2m_secret_arn" {
+    description = "Secrets Manager ARN for the local M2M client credentials."
+    value       = module.caller_app_m2m_client.secret_arn
+}
+
+output "caller_app_m2m_token_endpoint_url" {
+    description = "Cognito M2M OAuth token endpoint URL."
+    value       = module.caller_app_m2m_client.token_endpoint_url
 }
