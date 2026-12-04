@@ -8,16 +8,27 @@
 # 7) ENSURE THIS FILE IS PLACED WITHIN A 'terraform' FOLDER LOCATED AT THE ROOT PROJECT DIRECTORY
 
 terraform {
-    required_providers {
-        aws = {
-            source  = "hashicorp/aws"
-            version = "~> 3.0"
-        }
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0"
     }
+  }
 }
 
 provider "aws" {
-  region  = "eu-west-2"
+  region = "eu-west-2"
+}
+
+provider "aws" {
+  alias  = "auth_account"
+  region = "eu-west-2"
+
+  # TODO: perhaps, this role ought to be pulled from some global environment variable rather than be copied repeadedly across repos?
+  # Then here you'd be able to pull it from ssm. Maybe... the question is in timing... will the ssm pull be allowed 1st, or will the assume happen 1st?
+  assume_role {
+    role_arn = "arn:aws:iam::859159924354:role/hackney-central-auth-development-apis-m2m-guest-deployer"
+  }
 }
 data "aws_caller_identity" "current" {}
 data "aws_region" "current" {}
@@ -84,4 +95,27 @@ module "api-alarm" {
     alarm_period     = "300"
     error_threshold  = "1"
     sns_topic_arn    = data.aws_ssm_parameter.cloudwatch_topic_arn.value
+}
+
+module "contracts_api_resource_server" {
+  source = "github.com/LBHackney-IT/api-gateway-lambda-authorizer.git//terraform/modules/cognito-m2m-resource-server?ref=main"
+
+  providers = {
+    aws.authorizer_account = aws.auth_account
+  }
+
+  api_name         = "Contracts API"
+  logical_api_name = "contracts-api"
+
+  scopes = [
+    {
+      name        = "create-contract.write"
+      description = "Create a new contract"
+    }
+  ]
+}
+
+output "contracts_api_scopes" {
+  description = "Fully qualified Cognito M2M scopes for Contracts API."
+  value       = module.contracts_api_resource_server.fully_qualified_scopes
 }
