@@ -54,6 +54,16 @@ resource "aws_ssm_parameter" "contracts_sns_arn" {
     value = aws_sns_topic.contracts.arn
 }
 
+# Group document read by AddHackneyAuthorization("/auth/groups").
+# The PATCH contract endpoint allows user tokens whose groups are listed under "bta-all-users".
+resource "aws_ssm_parameter" "authorization_groups" {
+    name  = "/auth/groups"
+    type  = "String"
+    value = jsonencode({
+        "bta-all-users" = ["bta-all-users", "bta-contract-approvers"]
+    })
+}
+
 module "contracts_api_cloudwatch_dashboard" {
     source              = "github.com/LBHackney-IT/aws-hackney-common-terraform.git//modules/cloudwatch/dashboards/api-dashboard"
     environment_name    = var.environment_name
