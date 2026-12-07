@@ -131,6 +131,7 @@ commands:
             cd ./ContractsApi/
             npm i serverless-associate-waf
             npm i @serverless/safeguards-plugin --save-dev
+            npm i serverless-plugin-stage-variables
             sls deploy --stage <<parameters.stage>> --conceal
 
 jobs:
