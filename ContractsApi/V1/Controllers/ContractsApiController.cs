@@ -6,6 +6,7 @@ using Hackney.Core.Authorization;
 using Hackney.Core.Http;
 using Hackney.Core.JWT;
 using Hackney.Core.Logging;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
@@ -128,6 +129,20 @@ namespace ContractsApi.V1.Controllers
             return Created(
                 new Uri("api/v1/contracts/smoke-other-machine", UriKind.Relative),
                 new { id = Guid.NewGuid(), message = "smoke-other-machine" });
+        }
+
+
+        // Irrelevant - needed for mere redeployment
+        // but I will give it a test with cognito m2m flow as it should
+        // in theory be able to access this
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [HttpGet]
+        [Route("redeploy-complete")]
+        [AllowAnonymous]
+        [LogCall(LogLevel.Information)]
+        public IActionResult GetRedeployComplete()
+        {
+            return Ok(new { message = "redeploy complete" });
         }
 
         [ProducesResponseType(StatusCodes.Status204NoContent)]
