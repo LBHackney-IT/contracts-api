@@ -133,13 +133,13 @@ commands:
       # A temp command to delete the existing stage that was created by default
       # so that the sls could recreate it from scratch with stage variables. This
       # is to ensure that stage and its variables are IaC managed.
-      - run:
-          name: Unblock dead-locked API GW stage
-          command: |
-            aws apigateway delete-stage \
-              --rest-api-id 49fti6i8yk \
-              --stage-name <<parameters.stage>> \
-              --region eu-west-2
+      # - run:
+      #     name: Unblock dead-locked API GW stage
+      #     command: |
+      #       aws apigateway delete-stage \
+      #         --rest-api-id 49fti6i8yk \
+      #         --stage-name <<parameters.stage>> \
+      #         --region eu-west-2
       - run:
           name: Deploy lambda
           command: |
@@ -252,7 +252,7 @@ workflows:
   check-and-deploy-development:
     jobs:
       - build-and-test:
-          context: 
+          context:
             - api-nuget-token-context
             - SonarCloud
       - assume-role-development:
@@ -276,10 +276,10 @@ workflows:
               only: dummy-test-auth-package-branch
       - deploy-to-development:
           context:
-           - api-nuget-token-context
-           - "Serverless Framework"
+            - api-nuget-token-context
+            - "Serverless Framework"
           requires:
-            - terraform-apply-development         
+            - terraform-apply-development
           filters:
             branches:
               only: dummy-test-auth-package-branch
