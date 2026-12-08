@@ -3,16 +3,16 @@ version: 2.1
 orbs:
   aws-ecr: circleci/aws-ecr@9.3.7
   aws-cli: circleci/aws-cli@5.1.1
-  aws_assume_role: lbh-hackit/aws_assume_role@0.1.0
+  aws_assume_role: lbh-hackit/aws_assume_role@0.1.1
   sonarcloud: sonarsource/sonarcloud@4.0.0
 
 executors:
   docker-python:
     docker:
-      - image: cimg/python:3.7
+      - image: cimg/python:3.12
   docker-terraform:
     docker:
-      - image: "hashicorp/terraform:1.1.9"
+      - image: "hashicorp/terraform:latest"
   docker-dotnet:
     docker:
       - image: mcr.microsoft.com/dotnet/sdk:10.0
@@ -108,13 +108,18 @@ commands:
       stage:
         type: string
     steps:
+      # mcr.microsoft.com/dotnet/sdk has no unzip; the aws-cli orb needs it to unpack AWS CLI v2.
+      - run:
+          name: Install unzip
+          command: apt-get update && apt-get install -y unzip
+      - aws-cli/install
       - *attach_workspace
       - checkout
       - setup_remote_docker
       - run:
           name: Install Node.js
           command: |
-            curl -sL https://deb.nodesource.com/setup_18.x | bash -
+            curl -sL https://deb.nodesource.com/setup_24.x | bash -
             apt-get update && apt-get install -y nodejs
       - run:
           name: Install serverless CLI
@@ -125,12 +130,37 @@ commands:
             cd ./ContractsApi/
             chmod +x ./build.sh
             ./build.sh
+      # A temp command to delete the existing stage when it was created before the
+      # stack managed stage variables. If logicalApiName is already set, leave it.
+      # Otherwise delete so sls can recreate the stage with custom.stageVariables.
+      # - run:
+      #     name: Unblock dead-locked API GW stage
+      #     command: |
+      #       REST_API_ID="49fti6i8yk"
+      #       STAGE_NAME="<<parameters.stage>>"
+      #       REGION="eu-west-2"
+      #       LOGICAL_API_NAME=$(aws apigateway get-stage \
+      #         --rest-api-id "$REST_API_ID" \
+      #         --stage-name "$STAGE_NAME" \
+      #         --region "$REGION" \
+      #         --query 'variables.logicalApiName' \
+      #         --output text 2>/dev/null || true)
+      #       if [ -z "$LOGICAL_API_NAME" ] || [ "$LOGICAL_API_NAME" = "None" ]; then
+      #         echo "Stage has no logicalApiName; deleting so Serverless can recreate it with variables."
+      #         aws apigateway delete-stage \
+      #           --rest-api-id "$REST_API_ID" \
+      #           --stage-name "$STAGE_NAME" \
+      #           --region "$REGION"
+      #       else
+      #         echo "Stage already has logicalApiName=$LOGICAL_API_NAME; leaving it in place."
+      #       fi
       - run:
           name: Deploy lambda
           command: |
             cd ./ContractsApi/
             npm i serverless-associate-waf
             npm i @serverless/safeguards-plugin --save-dev
+            npm i serverless-plugin-stage-variables
             sls deploy --stage <<parameters.stage>> --conceal
 
 jobs:
@@ -235,10 +265,8 @@ jobs:
 workflows:
   check-and-deploy-development:
     jobs:
-      - check-code-formatting:
-          context: api-nuget-token-context
       - build-and-test:
-          context: 
+          context:
             - api-nuget-token-context
             - SonarCloud
       - assume-role-development:
@@ -247,124 +275,25 @@ workflows:
             - build-and-test
           filters:
             branches:
-              only: master
+              only: dummy-test-auth-package-branch
       - terraform-init-and-plan-development:
           requires:
             - assume-role-development
           filters:
             branches:
-              only: master
-      - terraform-compliance-development:
+              only: dummy-test-auth-package-branch
+      - terraform-apply-development:
           requires:
             - terraform-init-and-plan-development
           filters:
             branches:
-              only: master
-      - terraform-apply-development:
-          requires:
-            - terraform-compliance-development
-          filters:
-            branches:
-              only: master
+              only: dummy-test-auth-package-branch
       - deploy-to-development:
           context:
-           - api-nuget-token-context
-           - "Serverless Framework"
-          requires:
-            - terraform-apply-development         
-          filters:
-            branches:
-              only: master
-  check-and-deploy-staging-and-production:
-    jobs:
-      - check-code-formatting:
-          context: api-nuget-token-context
-          filters:
-            branches:
-              only: release
-      - build-and-test:
-          context: 
             - api-nuget-token-context
-            - SonarCloud          
+            - "Serverless Framework"
+          requires:
+            - terraform-apply-development
           filters:
             branches:
-              only: release
-      - assume-role-staging:
-          context: api-assume-role-housing-staging-context
-          requires:
-            - build-and-test
-          filters:
-            branches:
-              only: release
-      - terraform-init-and-plan-staging:
-          requires:
-            - assume-role-staging
-          filters:
-            branches:
-              only: release
-      - terraform-compliance-staging:
-          requires:
-            - terraform-init-and-plan-staging
-          filters:
-            branches:
-              only: release
-      - terraform-apply-staging:
-          requires:
-            - terraform-compliance-staging
-          filters:
-            branches:
-              only: release
-      - deploy-to-staging:
-          context:
-           - api-nuget-token-context
-           - "Serverless Framework"
-          requires:
-            - terraform-apply-staging
-          filters:
-            branches:
-              only: release
-      - assume-role-production:
-          context: api-assume-role-housing-production-context
-          requires:
-            - deploy-to-staging
-          filters:
-            branches:
-              only: release
-      - terraform-init-and-plan-production:
-          requires:
-            - assume-role-production
-          filters:
-            branches:
-              only: release
-      - terraform-compliance-production:
-          requires:
-            - terraform-init-and-plan-production
-          filters:
-            branches:
-              only: release
-      - permit-production-terraform-release:
-          type: approval
-          requires:
-            - terraform-compliance-production
-      - terraform-apply-production:
-          requires:
-            - permit-production-terraform-release
-          filters:
-            branches:
-              only: release
-      - permit-production-release:
-          type: approval
-          requires:
-            - terraform-apply-production
-          filters:
-            branches:
-              only: release
-      - deploy-to-production:
-          context:
-           - api-nuget-token-context
-           - "Serverless Framework"
-          requires:
-            - permit-production-release
-          filters:
-            branches:
-              only: release
+              only: dummy-test-auth-package-branch

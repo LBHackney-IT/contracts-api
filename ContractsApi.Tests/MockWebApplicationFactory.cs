@@ -17,16 +17,21 @@ namespace ContractsApi.Tests
     public class MockWebApplicationFactory<TStartup>
         : WebApplicationFactory<TStartup> where TStartup : class
     {
+        // Hackney.Core.Testing.DynamoDb v2 (see package MIGRATION.md):
+        // GlobalSecondaryIndexes is get-only and starts empty. `= new List<...> { ... }` no longer compiles;
+        // use a collection initializer / .Add so items go into the existing list.
         private readonly List<TableDef> _tables = new List<TableDef>
         {
             new TableDef
             {
                 Name = "Contracts", KeyName = "id", KeyType = ScalarAttributeType.S,
-                GlobalSecondaryIndexes = new List<GlobalSecondaryIndex>
+                GlobalSecondaryIndexes =
                 {
                     new GlobalSecondaryIndex
                     {
                         IndexName = "ContractsByTargetId",
+                        // AWS SDK v4 (analyzer AWSSDK2000): request/response collections default to null.
+                        // `KeySchema = { item }` would NRE / fail the analyzer; assign a new list first.
                         KeySchema = new List<KeySchemaElement>
                         {
                             new KeySchemaElement("targetId", KeyType.HASH),
@@ -35,7 +40,6 @@ namespace ContractsApi.Tests
                         ProvisionedThroughput = new ProvisionedThroughput(3, 3)
                     }
                 }
-
             }
         };
 
@@ -55,6 +59,7 @@ namespace ContractsApi.Tests
             // host build, where there is no active segment. appsettings sets UseRuntimeErrors, so
             // without this the instrumented DynamoDb client throws instead of logging.
             EnsureEnvVarConfigured("AWS_XRAY_CONTEXT_MISSING", "LOG_ERROR");
+            EnsureEnvVarConfigured("AWS_REGION", "eu-west-2");
 
             Client = CreateClient();
         }
@@ -91,10 +96,12 @@ namespace ContractsApi.Tests
             builder.UseDefaultServiceProvider(options => options.ValidateOnBuild = false);
             builder.ConfigureServices(services =>
             {
+                AuthorizationTestStartup.SkipGroupDocumentLoad(services);
                 services.ConfigureDynamoDB();
                 services.ConfigureDynamoDbFixture();
 
-                services.ConfigureSns();
+                // Same Sns 2.x registration change as Startup: ConfigureSns() is gone.
+                services.AddSnsGatewayAndClient();
                 services.ConfigureSnsFixture();
 
                 var serviceProvider = services.BuildServiceProvider();

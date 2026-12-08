@@ -37,6 +37,7 @@ using Hackney.Core.Sns;
 using Hackney.Core.Http;
 using Amazon.XRay.Recorder.Core;
 using Amazon;
+using Hackney.Core.Authorization;
 using Hackney.Core.Middleware;
 using ContractsApi.V1.Factories;
 using ContractsApi.V1.Domain;
@@ -145,7 +146,6 @@ namespace ContractsApi
             AWSXRayRecorder.RegisterLogger(LoggingOptions.SystemDiagnostics);
 
             services.ConfigureDynamoDB();
-            services.ConfigureSns();
             services.AddLogCallAspect();
             RegisterGateways(services);
             RegisterUseCases(services);
@@ -156,11 +156,15 @@ namespace ContractsApi
             services.AddScoped<IEntityUpdater, EntityUpdater>();
 
             ConfigureHackneyCoreDI(services);
+            services.AddHackneyAuthorization("/api-access/contracts-api");
         }
 
         private static void ConfigureHackneyCoreDI(IServiceCollection services)
         {
-            services.AddSnsGateway()
+            // Hackney.Core.Sns 2.x removed ConfigureSns() and AddSnsGateway(); both are now
+            // AddSnsGatewayAndClient() (registers IAmazonSimpleNotificationService + ISnsGateway).
+            // Keeping the old calls fails to compile against Sns 2.0.0.
+            services.AddSnsGatewayAndClient()
                 .AddTokenFactory()
                 .AddHttpContextWrapper();
         }
@@ -219,6 +223,7 @@ namespace ContractsApi
             });
             app.UseSwagger();
             app.UseRouting();
+            app.UseAuthorization();
             app.UseEndpoints(endpoints =>
             {
                 // SwaggerGen won't find controllers that are routed via this technique.
@@ -227,7 +232,7 @@ namespace ContractsApi
                 endpoints.MapHealthChecks("/api/v1/healthcheck/ping", new HealthCheckOptions()
                 {
                     ResponseWriter = HealthCheckResponseWriter.WriteResponse
-                });
+                }).AllowAnonymous();
             });
 
             app.UseLogCall();

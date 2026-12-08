@@ -13,6 +13,8 @@ provider:
 plugins:
   - serverless-associate-waf
   - '@serverless/safeguards-plugin'
+  # Serverless has no native provider.stageVariables. This plugin writes API Gateway stage variables after deploy.
+  - serverless-plugin-stage-variables
 
 package:
   artifact: ./bin/release/net10.0/contracts-api.zip
@@ -132,7 +134,24 @@ resources:
                             - Ref: 'AWS::Region'
                             - Ref: 'AWS::AccountId'
                             - 'table/Contracts/index/*'
+          - PolicyName: readAuthorizationGroups
+            PolicyDocument:
+              Version: '2012-10-17'
+              Statement:
+                - Effect: Allow
+                  Action:
+                    - "ssm:GetParameter"
+                  Resource:
+                    - 'Fn::Join':
+                        - ':'
+                        - - 'arn:aws:ssm'
+                          - Ref: 'AWS::Region'
+                          - Ref: 'AWS::AccountId'
+                          - 'parameter/api-access/contracts-api'
 custom:
+  # Applied by serverless-plugin-stage-variables. The authorizer reads event.stageVariables.logicalApiName.
+  stageVariables:
+    logicalApiName: ${self:service}
   authorizerArns:
     development: arn:aws:lambda:eu-west-2:859159924354:function:api-gateway-lambda-authorizer
     staging:     arn:aws:lambda:eu-west-2:715003523189:function:api-gateway-lambda-authorizer

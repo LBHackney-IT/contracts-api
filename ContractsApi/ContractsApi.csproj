@@ -16,21 +16,30 @@
   <ItemGroup>
     <PackageReference Include="Amazon.Lambda.AspNetCoreServer" Version="5.1.1" />
     <PackageReference Include="AspectInjector" Version="2.5.0" />
-      <PackageReference Include="AWSSDK.DynamoDBv2" Version="3.7.0.21" />
-      <PackageReference Include="AWSSDK.Extensions.NETCore.Setup" Version="3.7.0.1" />
-    <PackageReference Include="AWSXRayRecorder.Core" Version="2.10.0" />
+    <!-- AWS SDK v4: required because Hackney.Core.Authorization 2.x pulls AWSSDK.Core >= 4.
+         Mixing AWSSDK.* 3.x (old DynamoDBv2 / Extensions.NETCore.Setup pins) with that caused NU1107. -->
+    <PackageReference Include="AWSSDK.DynamoDBv2" Version="4.1.0.3" />
+    <PackageReference Include="AWSSDK.Extensions.NETCore.Setup" Version="4.1.0.3" />
+    <!-- X-Ray AwsSdk handler 2.8.x assumed the v3 SDK pipeline (EndpointResolver). With AWSSDK v4 it threw
+         "Cannot find a handler of type EndpointResolver" when constructing DynamoDB/SNS clients. -->
+    <PackageReference Include="AWSXRayRecorder.Core" Version="2.16.0" />
     <PackageReference Include="AWSXRayRecorder.Handlers.AspNetCore" Version="2.7.2" />
-    <PackageReference Include="AWSXRayRecorder.Handlers.AwsSdk" Version="2.8.2" />
+    <PackageReference Include="AWSXRayRecorder.Handlers.AwsSdk" Version="2.14.0" />
     <PackageReference Include="AWSXRayRecorder.Handlers.EntityFramework" Version="1.1.0" />
     <PackageReference Include="FluentValidation" Version="11.5.2" />
-    <PackageReference Include="Hackney.Core.DynamoDb" Version="1.51.0" />
+    <!-- Hackney.Core.DynamoDb / Sns 2.x are built on AWS SDK v4 (same major line as Authorization). -->
+    <PackageReference Include="Hackney.Core.DynamoDb" Version="2.0.0" />
     <PackageReference Include="Hackney.Core.HealthCheck" Version="1.49.0" />
     <PackageReference Include="Hackney.Core.Http" Version="1.73.0-feat-patch-api-g0004" />
-    <PackageReference Include="Hackney.Core.JWT" Version="1.87.0" />
+    <!-- JWT 3.0.0 matches Authorization's dependency (>= 3.0.0). Leaving 1.87.0 caused NU1605 downgrade
+         with TreatWarningsAsErrors. API change: ITokenFactory.Create(headers) -> DecodeStandardToken(jwt). -->
+    <PackageReference Include="Hackney.Core.JWT" Version="3.0.0" />
     <PackageReference Include="Hackney.Core.Logging" Version="1.49.0" />
-    <PackageReference Include="Hackney.Core.Middleware" Version="1.49.0" />
-    <PackageReference Include="Hackney.Core.Sns" Version="1.74.0-feat-generic-sns0002" />
+    <!-- Bump middleware to v2 to avoid JWT package conflict -->
+    <PackageReference Include="Hackney.Core.Middleware" Version="2.0.0" />
+    <PackageReference Include="Hackney.Core.Sns" Version="2.0.0" />
     <PackageReference Include="Hackney.Core.Validation" Version="1.56.0" />
+    <PackageReference Include="Hackney.Core.Authorization" Version="2.0.0-9716176-p1" />
     <PackageReference Include="Microsoft.AspNetCore.HealthChecks" Version="1.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Versioning" Version="4.1.1" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Versioning.ApiExplorer" Version="4.1.1" />

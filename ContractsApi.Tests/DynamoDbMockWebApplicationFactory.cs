@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using System;
 using System.Collections.Generic;
 
 namespace ContractsApi.Tests
@@ -26,10 +27,14 @@ namespace ContractsApi.Tests
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
+            if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("AWS_REGION")))
+                Environment.SetEnvironmentVariable("AWS_REGION", "eu-west-2");
+
             builder.ConfigureAppConfiguration(b => b.AddEnvironmentVariables())
                 .UseStartup<Startup>();
             builder.ConfigureServices(services =>
             {
+                AuthorizationTestStartup.SkipGroupDocumentLoad(services);
                 services.ConfigureDynamoDB();
                 services.ConfigureDynamoDbFixture();
 

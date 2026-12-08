@@ -2,9 +2,11 @@ using ContractsApi.V1.Boundary.Requests;
 using ContractsApi.V1.Boundary.Response;
 using ContractsApi.V1.Infrastructure;
 using ContractsApi.V1.UseCase.Interfaces;
+using Hackney.Core.Authorization;
 using Hackney.Core.Http;
 using Hackney.Core.JWT;
 using Hackney.Core.Logging;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
@@ -56,6 +58,7 @@ namespace ContractsApi.V1.Controllers
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         [HttpGet]
         [Route("{id}")]
+        [AllowAccessTo(LegacyMachine = true)]
         [LogCall(LogLevel.Information)]
         public async Task<IActionResult> GetContractById([FromRoute] ContractQueryRequest query)
         {
@@ -91,13 +94,55 @@ namespace ContractsApi.V1.Controllers
         [ProducesResponseType(typeof(ContractResponseObject), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         [HttpPost]
+        [AllowAccessTo(Machine = "create-contract")]
         [LogCall(LogLevel.Information)]
         public async Task<IActionResult> PostNewContract([FromBody] CreateContractRequestObject createContractRequestObject)
         {
-            var token = _tokenFactory.Create(_contextWrapper.GetContextRequestHeaders(HttpContext));
+            var token = DecodeToken();
 
             var contract = await _postNewContractUseCase.ExecuteAsync(createContractRequestObject, token).ConfigureAwait(false);
             return Created(new Uri($"api/v1/contracts/{contract.Id}", UriKind.Relative), contract);
+        }
+
+        // Smoke test that this ep cannot be reached bcz it's not decorated
+        // despite the cognito m2m token having been allowed past authorizer
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [HttpPost]
+        [Route("smoke-unprotected")]
+        [LogCall(LogLevel.Information)]
+        public IActionResult PostSmokeUnprotected()
+        {
+            return Created(
+                new Uri("api/v1/contracts/smoke-unprotected", UriKind.Relative),
+                new { id = Guid.NewGuid(), message = "smoke-unprotected" });
+        }
+
+        // Smoke test that this ep cannot be reached bcz the token has only assumed
+        // the create-contract claim, and not this smoke test claim
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [HttpPost]
+        [Route("smoke-other-machine")]
+        [AllowAccessTo(Machine = "smoke-other-contract")]
+        [LogCall(LogLevel.Information)]
+        public IActionResult PostSmokeOtherMachine()
+        {
+            return Created(
+                new Uri("api/v1/contracts/smoke-other-machine", UriKind.Relative),
+                new { id = Guid.NewGuid(), message = "smoke-other-machine" });
+        }
+
+
+        // Irrelevant - needed for mere redeployment
+        // but I will give it a test with cognito m2m flow as it should
+        // in theory be able to access this
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [HttpGet]
+        [Route("redeploy-complete")]
+        [AllowAnonymous]
+        [LogCall(LogLevel.Information)]
+        public IActionResult GetRedeployComplete()
+        {
+            return Ok(new { message = "redeploy complete" });
         }
 
         [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -106,12 +151,13 @@ namespace ContractsApi.V1.Controllers
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         [HttpPatch]
         [Route("{id}")]
+        [AllowAccessTo(User = "bta-all-users")]
         [LogCall(LogLevel.Information)]
         public async Task<IActionResult> PatchContract([FromRoute] Guid id, [FromBody] EditContractRequest contract)
         {
             var bodyText = await HttpContext.Request.GetRawBodyStringAsync().ConfigureAwait(false);
             var ifMatch = GetIfMatchFromHeader();
-            var token = _tokenFactory.Create(_contextWrapper.GetContextRequestHeaders(HttpContext));
+            var token = DecodeToken();
             var validator = new CustomEditContractValidation();
             var validationResults = validator.Validate(contract);
 
@@ -137,6 +183,15 @@ namespace ContractsApi.V1.Controllers
             {
                 return BadRequest(e.Message);
             }
+        }
+
+        // Hackney.Core.JWT 3.x dropped ITokenFactory.Create(IHeaderDictionary). Callers must pass the
+        // JWT string into DecodeStandardToken. Authorization header StringValues concatenates via ToString().
+        // DecodeStandardToken returns null (and logs) for missing/malformed tokens instead of throwing.
+        private Token DecodeToken()
+        {
+            var headers = _contextWrapper.GetContextRequestHeaders(HttpContext);
+            return _tokenFactory.DecodeStandardToken(headers["Authorization"]);
         }
 
         private int? GetIfMatchFromHeader()

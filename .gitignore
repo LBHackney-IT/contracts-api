@@ -63,3 +63,7 @@ tmp/
 
 .fake
 .ionide
+
+# LocalStack used to bind-mount ./.localstack; compose now uses tmpfs. Ignore leftovers from older runs.
+.localstack/
+
