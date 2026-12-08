@@ -140,57 +140,6 @@ commands:
       #         --rest-api-id 49fti6i8yk \
       #         --stage-name <<parameters.stage>> \
       #         --region eu-west-2
-      ## -----------------------------------------------------
-      # ONE-OFF: remove this whole step after the next successful development deploy.
-      # 1) Unstick UPDATE_ROLLBACK_FAILED (skip ApiGatewayStage).
-      # 2) Recreate the API Gateway stage if missing so CloudFormation can UPDATE
-      #    ApiGatewayStage (404 after the previous delete-stage attempt).
-      # serverless-plugin-stage-variables then applies custom.stageVariables on deploy.
-      - run:
-          name: ONE-OFF recover stack and recreate API Gateway stage
-          command: |
-            STACK="contracts-api-<<parameters.stage>>"
-            REGION="eu-west-2"
-            STAGE_NAME="<<parameters.stage>>"
-            STATUS=$(aws cloudformation describe-stacks \
-              --stack-name "$STACK" \
-              --region "$REGION" \
-              --query 'Stacks[0].StackStatus' \
-              --output text)
-            echo "Stack status: $STATUS"
-            if [ "$STATUS" = "UPDATE_ROLLBACK_FAILED" ]; then
-              aws cloudformation continue-update-rollback \
-                --stack-name "$STACK" \
-                --region "$REGION" \
-                --resources-to-skip ApiGatewayStage
-              aws cloudformation wait stack-rollback-complete \
-                --stack-name "$STACK" \
-                --region "$REGION"
-            fi
-            REST_API_ID=$(aws cloudformation describe-stack-resource \
-              --stack-name "$STACK" \
-              --logical-resource-id ApiGatewayRestApi \
-              --region "$REGION" \
-              --query 'StackResourceDetail.PhysicalResourceId' \
-              --output text)
-            if ! aws apigateway get-stage \
-              --rest-api-id "$REST_API_ID" \
-              --stage-name "$STAGE_NAME" \
-              --region "$REGION" >/dev/null 2>&1; then
-              DEPLOYMENT_ID=$(aws apigateway get-deployments \
-                --rest-api-id "$REST_API_ID" \
-                --region "$REGION" \
-                --query 'items | sort_by(@, &createdDate) | [-1].id' \
-                --output text)
-              echo "Stage missing; recreating $STAGE_NAME on deployment $DEPLOYMENT_ID"
-              aws apigateway create-stage \
-                --rest-api-id "$REST_API_ID" \
-                --stage-name "$STAGE_NAME" \
-                --deployment-id "$DEPLOYMENT_ID" \
-                --region "$REGION"
-            else
-              echo "Stage $STAGE_NAME already exists"
-            fi
       - run:
           name: Deploy lambda
           command: |
