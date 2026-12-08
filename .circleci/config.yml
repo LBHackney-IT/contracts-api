@@ -108,6 +108,7 @@ commands:
       stage:
         type: string
     steps:
+      - aws-cli/install
       - *attach_workspace
       - checkout
       - setup_remote_docker
@@ -125,6 +126,16 @@ commands:
             cd ./ContractsApi/
             chmod +x ./build.sh
             ./build.sh
+      # A temp command to delete the existing stage that was created by default
+      # so that the sls could recreate it from scratch with stage variables. This
+      # is to ensure that stage and its variables are IaC managed.
+      - run:
+          name: Unblock dead-locked API GW stage
+          command: |
+            aws apigateway delete-stage \
+              --rest-api-id 49fti6i8yk \
+              --stage-name <<parameters.stage>> \
+              --region eu-west-2
       - run:
           name: Deploy lambda
           command: |
