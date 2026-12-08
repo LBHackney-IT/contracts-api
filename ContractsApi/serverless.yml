@@ -149,7 +149,7 @@ resources:
                           - Ref: 'AWS::AccountId'
                           - 'parameter/api-access/contracts-api'
 custom:
-  # Consumed by serverless-plugin-stage-variables. The authorizer reads event.stageVariables.logicalApiName.
+  # Applied by serverless-plugin-stage-variables. The authorizer reads event.stageVariables.logicalApiName.
   stageVariables:
     logicalApiName: ${self:service}
   authorizerArns:
