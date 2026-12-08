@@ -108,6 +108,10 @@ commands:
       stage:
         type: string
     steps:
+      # mcr.microsoft.com/dotnet/sdk has no unzip; the aws-cli orb needs it to unpack AWS CLI v2.
+      - run:
+          name: Install unzip
+          command: apt-get update && apt-get install -y unzip
       - aws-cli/install
       - *attach_workspace
       - checkout
