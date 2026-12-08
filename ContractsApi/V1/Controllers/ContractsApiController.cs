@@ -103,6 +103,33 @@ namespace ContractsApi.V1.Controllers
             return Created(new Uri($"api/v1/contracts/{contract.Id}", UriKind.Relative), contract);
         }
 
+        // Smoke test that this ep cannot be reached bcz it's not decorated
+        // despite the cognito m2m token having been allowed past authorizer
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [HttpPost]
+        [Route("smoke-unprotected")]
+        [LogCall(LogLevel.Information)]
+        public IActionResult PostSmokeUnprotected()
+        {
+            return Created(
+                new Uri("api/v1/contracts/smoke-unprotected", UriKind.Relative),
+                new { id = Guid.NewGuid(), message = "smoke-unprotected" });
+        }
+
+        // Smoke test that this ep cannot be reached bcz the token has only assumed
+        // the create-contract claim, and not this smoke test claim
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [HttpPost]
+        [Route("smoke-other-machine")]
+        [AllowAccessTo(Machine = "smoke-other-contract")]
+        [LogCall(LogLevel.Information)]
+        public IActionResult PostSmokeOtherMachine()
+        {
+            return Created(
+                new Uri("api/v1/contracts/smoke-other-machine", UriKind.Relative),
+                new { id = Guid.NewGuid(), message = "smoke-other-machine" });
+        }
+
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]

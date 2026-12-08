@@ -34,13 +34,13 @@ data "aws_caller_identity" "current" {}
 data "aws_region" "current" {}
 
 locals {
-   parameter_store = "arn:aws:ssm:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:parameter"
-    default_tags = {
-        Name              = "contracts-api-${var.environment_name}"
-        Environment       = var.environment_name
-        terraform-managed = true
-        project_name      = var.project_name
-    }
+  parameter_store = "arn:aws:ssm:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:parameter"
+  default_tags = {
+    Name              = "contracts-api-${var.environment_name}"
+    Environment       = var.environment_name
+    terraform-managed = true
+    project_name      = var.project_name
+  }
 }
 
 terraform {
@@ -53,48 +53,48 @@ terraform {
 }
 
 resource "aws_sns_topic" "contracts" {
-    name                        = "contracts.fifo"
-    fifo_topic                  = true
-    content_based_deduplication = true
-    kms_master_key_id           = "alias/aws/sns"
+  name                        = "contracts.fifo"
+  fifo_topic                  = true
+  content_based_deduplication = true
+  kms_master_key_id           = "alias/aws/sns"
 }
 
 resource "aws_ssm_parameter" "contracts_sns_arn" {
-    name  = "/sns-topic/development/contracts/arn"
-    type  = "String"
-    value = aws_sns_topic.contracts.arn
+  name  = "/sns-topic/development/contracts/arn"
+  type  = "String"
+  value = aws_sns_topic.contracts.arn
 }
 
 # Group document read by AddHackneyAuthorization("/api-access/contracts-api").
 # The PATCH contract endpoint allows user tokens whose groups are listed under "bta-all-users".
 resource "aws_ssm_parameter" "authorization_groups" {
-    name  = "/api-access/contracts-api"
-    type  = "String"
-    value = jsonencode({
-        "bta-all-users" = ["bta-all-users", "bta-contract-approvers"]
-    })
+  name = "/api-access/contracts-api"
+  type = "String"
+  value = jsonencode({
+    "bta-all-users" = ["bta-all-users", "bta-contract-approvers"]
+  })
 }
 
 module "contracts_api_cloudwatch_dashboard" {
-    source              = "github.com/LBHackney-IT/aws-hackney-common-terraform.git//modules/cloudwatch/dashboards/api-dashboard"
-    environment_name    = var.environment_name
-    api_name            = "contracts-api"
-    sns_topic_name      = aws_sns_topic.contracts.name
-    dynamodb_table_name = aws_dynamodb_table.contractsapi_dynamodb_table.name
-    include_sns_widget  = false
+  source              = "github.com/LBHackney-IT/aws-hackney-common-terraform.git//modules/cloudwatch/dashboards/api-dashboard"
+  environment_name    = var.environment_name
+  api_name            = "contracts-api"
+  sns_topic_name      = aws_sns_topic.contracts.name
+  dynamodb_table_name = aws_dynamodb_table.contractsapi_dynamodb_table.name
+  include_sns_widget  = false
 }
 
 data "aws_ssm_parameter" "cloudwatch_topic_arn" {
-    name = "/housing-tl/${var.environment_name}/cloudwatch-alarms-topic-arn"
+  name = "/housing-tl/${var.environment_name}/cloudwatch-alarms-topic-arn"
 }
 
 module "api-alarm" {
-    source           = "github.com/LBHackney-IT/aws-hackney-common-terraform.git//modules/cloudwatch/api-alarm"
-    environment_name = var.environment_name
-    api_name         = "contracts-api"
-    alarm_period     = "300"
-    error_threshold  = "1"
-    sns_topic_arn    = data.aws_ssm_parameter.cloudwatch_topic_arn.value
+  source           = "github.com/LBHackney-IT/aws-hackney-common-terraform.git//modules/cloudwatch/api-alarm"
+  environment_name = var.environment_name
+  api_name         = "contracts-api"
+  alarm_period     = "300"
+  error_threshold  = "1"
+  sns_topic_arn    = data.aws_ssm_parameter.cloudwatch_topic_arn.value
 }
 
 module "contracts_api_resource_server" {
@@ -107,60 +107,65 @@ module "contracts_api_resource_server" {
   api_name         = "Contracts API"
   logical_api_name = "contracts-api"
 
-scopes = [
+  scopes = [
     {
-        name        = "create-contract.write"
-        description = "Create a new contract"
+      name        = "create-contract.write"
+      description = "Create a new contract"
+    },
+    # test endpoint rejecting token w/o this claim
+    {
+      name        = "smoke-other-contract.write"
+      description = "Smoke-test endpoint with a different Cognito M2M machine name"
     }
-]
+  ]
 }
 
 # Smoke-test M2M client for calling Contracts API from a laptop.
 # The module requires an existing IAM role in the application account, so we reuse this API's Lambda role.
 data "aws_lambda_function" "contracts_api_lambda" {
-    function_name = "contracts-api-development"
+  function_name = "contracts-api-development"
 }
 
 locals {
-    role_arn_parts   = split("/", data.aws_lambda_function.contracts_api_lambda.role)
-    lambda_role_name = element(local.role_arn_parts, length(local.role_arn_parts) - 1)
+  role_arn_parts   = split("/", data.aws_lambda_function.contracts_api_lambda.role)
+  lambda_role_name = element(local.role_arn_parts, length(local.role_arn_parts) - 1)
 }
 
 module "caller_app_m2m_client" {
-    source = "github.com/LBHackney-IT/api-gateway-lambda-authorizer.git//terraform/modules/cognito-m2m-app-client?ref=main"
+  source = "github.com/LBHackney-IT/api-gateway-lambda-authorizer.git//terraform/modules/cognito-m2m-app-client?ref=main"
 
-    providers = {
-        aws.application_account = aws
-        aws.authorizer_account  = aws.auth_account
+  providers = {
+    aws.application_account = aws
+    aws.authorizer_account  = aws.auth_account
+  }
+
+  application_name          = "app-running-locally-on-laptop"
+  application_iam_role_name = local.lambda_role_name
+  defer_app_client_creation = false
+
+  requested_scopes = [
+    {
+      logical_api_name = "contracts-api"
+      endpoint_name    = "create-contract"
+      access_types     = ["write"]
     }
+  ]
 
-    application_name          = "app-running-locally-on-laptop"
-    application_iam_role_name = local.lambda_role_name
-    defer_app_client_creation = false
+  depends_on = [
+    module.contracts_api_resource_server
+  ]
 
-    requested_scopes = [
-        {
-            logical_api_name = "contracts-api"
-            endpoint_name    = "create-contract"
-            access_types     = ["write"]
-        }
-    ]
-
-    depends_on = [
-        module.contracts_api_resource_server
-    ]
-
-    tags = {
-        Application = "Caller of Contracts API"
-        TeamEmail   = "test@hackney.gov.uk"
-        Environment = "development"
-    }
+  tags = {
+    Application = "Caller of Contracts API"
+    TeamEmail   = "test@hackney.gov.uk"
+    Environment = "development"
+  }
 }
 
 # TODO: check whether it's already exported or otherwise available
 # to be constructed from what is exported like pool url.
 resource "aws_ssm_parameter" "m2m_token_endpoint_url" {
-    name  = "/contracts-api/${var.environment_name}/m2m-token-endpoint-url"
-    type  = "String"
-    value = module.caller_app_m2m_client.token_endpoint_url
+  name  = "/contracts-api/${var.environment_name}/m2m-token-endpoint-url"
+  type  = "String"
+  value = module.caller_app_m2m_client.token_endpoint_url
 }
